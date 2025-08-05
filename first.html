@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Precision Stopwatch</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      color: #e6e6e6;
+    }
+
+    .stopwatch-container {
+      width: 90%;
+      max-width: 500px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    h1 {
+      margin-bottom: 25px;
+      font-weight: 300;
+      letter-spacing: 1px;
+      color: #64ffda;
+    }
+
+    .time-display {
+      font-size: 3.5rem;
+      font-family: 'Courier New', monospace;
+      margin-bottom: 30px;
+      text-shadow: 0 0 10px rgba(100, 255, 218, 0.5);
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    button {
+      padding: 12px 25px;
+      border: none;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    #startBtn {
+      background-color: #00c853;
+      color: white;
+    }
+
+    #pauseBtn {
+      background-color: #ff9100;
+      color: white;
+      display: none;
+    }
+
+    #resetBtn {
+      background-color: #ff1744;
+      color: white;
+    }
+
+    #lapBtn {
+      background-color: #2979ff;
+      color: white;
+    }
+
+    button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .laps-container {
+      max-height: 200px;
+      overflow-y: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 20px;
+    }
+
+    .lap-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .lap-number {
+      color: #64ffda;
+    }
+
+    .lap-time {
+      font-family: 'Courier New', monospace;
+    }
+
+    /* Custom scrollbar */
+    .laps-container::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .laps-container::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+    }
+
+    .laps-container::-webkit-scrollbar-thumb {
+      background: #64ffda;
+      border-radius: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .time-display {
+        font-size: 2.5rem;
+      }
+      
+      button {
+        padding: 10px 20px;
+        font-size: 0.9rem;
+      }
+      
+      .controls {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stopwatch-container">
+    <h1>Precision Stopwatch</h1>
+    <div class="time-display" id="display">00:00:00.00</div>
+    
+    <div class="controls">
+      <button id="startBtn">Start</button>
+      <button id="pauseBtn">Pause</button>
+      <button id="resetBtn">Reset</button>
+      <button id="lapBtn">Lap</button>
+    </div>
+    
+    <div class="laps-container" id="lapsContainer"></div>
+  </div>
+
+  <script>
+    let startTime = 0;
+    let elapsedTime = 0;
+    let timerInterval;
+    let isRunning = false;
+    let lapCount = 1;
+
+    const display = document.getElementById('display');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const lapBtn = document.getElementById('lapBtn');
+    const lapsContainer = document.getElementById('lapsContainer');
+
+    function formatTime(time) {
+      // Calculate hours, minutes, seconds, and milliseconds
+      const hours = Math.floor(time / 3600000);
+      time %= 3600000;
+      const minutes = Math.floor(time / 60000);
+      time %= 60000;
+      const seconds = Math.floor(time / 1000);
+      const milliseconds = Math.floor((time % 1000) / 10);
+
+      // Format each component to always have 2 digits
+      return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${milliseconds.toString().padStart(2, '0')}`;
+    }
+
+    function startTimer() {
+      if (!isRunning) {
+        startTime = Date.now() - elapsedTime;
+        timerInterval = setInterval(function() {
+          elapsedTime = Date.now() - startTime;
+          display.textContent = formatTime(elapsedTime);
+        }, 10);
+        isRunning = true;
+        
+        // Toggle button visibility
+        startBtn.style.display = 'none';
+        pauseBtn.style.display = 'block';
+      }
+    }
+
+    function pauseTimer() {
+      if (isRunning) {
+        clearInterval(timerInterval);
+        isRunning = false;
+        
+        // Toggle button visibility
+        startBtn.style.display = 'block';
+        pauseBtn.style.display = 'none';
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      isRunning = false;
+      elapsedTime = 0;
+      display.textContent = '00:00:00.00';
+      lapsContainer.innerHTML = '';
+      lapCount = 1;
+      
+      // Toggle button visibility
+      startBtn.style.display = 'block';
+      pauseBtn.style.display = 'none';
+    }
+
+    function recordLap() {
+      if (isRunning || elapsedTime > 0) {
+        const lapTime = formatTime(elapsedTime);
+        const lapItem = document.createElement('div');
+        lapItem.className = 'lap-item';
+        lapItem.innerHTML = `
+          <span class="lap-number">Lap ${lapCount}</span>
+          <span class="lap-time">${lapTime}</span>
+        `;
+        lapsContainer.prepend(lapItem);
+        lapCount++;
+      }
+    }
+
+    // Event listeners
+    startBtn.addEventListener('click', startTimer);
+    pauseBtn.addEventListener('click', pauseTimer);
+    resetBtn.addEventListener('click', resetTimer);
+    lapBtn.addEventListener('click', recordLap);
+  </script>
+</body>
+</html>
+
+```
